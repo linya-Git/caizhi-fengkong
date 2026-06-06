@@ -18,15 +18,16 @@ def log_error(msg):
     except:
         pass
 
+PORT = 8520
+
 def main():
     try:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend"))
         import uvicorn
         from app.config import settings
 
-        def start_backend(port: int):
-            settings.port = port
-            uvicorn.run("app.main:app", host="127.0.0.1", port=port, log_level="warning")
+        def start_backend():
+            uvicorn.run("app.main:app", host="0.0.0.0", port=PORT, log_level="warning")
 
         def find_free_port() -> int:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -45,18 +46,17 @@ def main():
                     return p
             return None
 
-        port = find_free_port()
-        threading.Thread(target=start_backend, args=(port,), daemon=True).start()
+        threading.Thread(target=start_backend, daemon=True).start()
 
         for _ in range(120):
             try:
                 import urllib.request
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health")
+                urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/health")
                 break
             except Exception:
                 time.sleep(0.1)
 
-        url = f"http://127.0.0.1:{port}"
+        url = f"http://127.0.0.1:{PORT}"
         edge = find_edge()
         if edge:
             subprocess.Popen(
